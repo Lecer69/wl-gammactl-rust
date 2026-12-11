@@ -1,6 +1,9 @@
+mod backend;
 mod cli;
 mod gamma;
 mod gui;
+mod icc;
+mod kde;
 mod wayland;
 
 use anyhow::Result;
@@ -10,23 +13,31 @@ use std::sync::{Arc, Mutex};
 fn main() -> Result<()> {
     let args = cli::Args::parse();
 
-    let (mut wl, _conn, mut queue) = wayland::WaylandState::connect()?;
+    let mut backend = backend::Backend::connect()?;
+
+    if args.reset {
+        backend.restore()?;
+        return Ok(());
+    }
 
     if args.has_values() && !args.gui {
         // cli mode
-        wl.apply(&args.params(), &mut queue)?;
+        backend.apply(&args.params())?;
 
-        // Keep connection alive
-        loop {
-            queue.roundtrip(&mut wl)?;
-            std::thread::sleep(std::time::Duration::from_secs(1));
+        // wlroots compositors drop the ramp when the client disconnects.
+        if backend.needs_keepalive() {
+            backend.keepalive()?;
         }
+        return Ok(());
     }
 
     let initial = args.params();
+    if args.has_values() {
+        backend.apply(&initial)?;
+    }
 
-    let wl = Arc::new(Mutex::new(wl));
-    let queue = Arc::new(Mutex::new(queue));
+    let backend = Arc::new(Mutex::new(backend));
+    let worker = backend::ApplyWorker::spawn(Arc::clone(&backend));
 
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
@@ -36,21 +47,21 @@ fn main() -> Result<()> {
         ..Default::default()
     };
 
-    eframe::run_native(
+    let sender = worker.sender();
+    let result = eframe::run_native(
         "wl-gammactl-rust",
         options,
         Box::new(move |cc| {
-            let wl = Arc::clone(&wl);
-            let queue = Arc::clone(&queue);
-
             Ok(Box::new(gui::App::new(cc, initial, move |params| {
-                if let (Ok(mut wl), Ok(mut q)) = (wl.lock(), queue.lock()) {
-                    let _ = wl.apply(params, &mut q);
-                }
+                let _ = sender.send(Some(*params));
             })))
         }),
     )
-    .map_err(|e| anyhow::anyhow!("eframe: {e}"))?;
+    .map_err(|e| anyhow::anyhow!("eframe: {e}"));
 
-    Ok(())
+    worker.shutdown();
+    if let Ok(mut backend) = backend.lock() {
+        backend.restore()?;
+    }
+    result
 }

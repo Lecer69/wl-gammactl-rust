@@ -26,6 +26,10 @@ pub struct Args {
 
     #[arg(long)]
     pub gui: bool,
+
+    /// Restore the output's original color profile and exit
+    #[arg(long)]
+    pub reset: bool,
 }
 
 impl Args {

@@ -6,6 +6,7 @@ arch=('x86_64')
 url="https://github.com/Lecer69/wl-gammactl-rust"
 license=('Unlicense')
 depends=('wayland')
+optdepends=('libkscreen: KDE Plasma support (kscreen-doctor)')
 makedepends=('cargo')
 install=$pkgname.install
 source=("$pkgname-$pkgver.tar.gz::https://github.com/Lecer69/$pkgname/archive/v$pkgver.tar.gz")

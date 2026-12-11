@@ -4,11 +4,17 @@ A simple tool to adjust contrast, brightness, gamma, saturation, and color tempe
 
 Inspired by [wl-gammactl](https://github.com/mischw/wl-gammactl/).
 
-> **Note:** This only supports Hyprland (and other wlroots-based compositors via `wlr-gamma-control-unstable-v1`). KDE and GNOME are not supported, as they don't implement this protocol.
+Supported compositors (Wayland only):
+
+- **wlroots-based compositors** (Hyprland, Sway, …) via `wlr-gamma-control-unstable-v1`.
+- **KDE Plasma 6 (KWin)**. KWin does not implement the wlroots protocol; the app generates an ICC profile containing the gamma ramp in its `vcgt` (video card gamma table) tag and installs it on each output through KScreen. KScreen persists that profile, so a CLI adjustment stays applied after the process exits and `--reset` puts the original profile back.
+
+> **Note:** GNOME is not supported yet.
 
 ## Requirements
 
 - [Cargo](https://doc.rust-lang.org/cargo/getting-started/installation.html) (Rust's build tool/package manager)
+- On KDE Plasma: `kscreen-doctor`, provided by `libkscreen` (already installed in a Plasma session)
 
 ## Installation
 
@@ -56,12 +62,15 @@ wl-gammactl-rust
 wl-gammactl-rust -c 1.5 -b 1.2 -g 1.0 -s 1.0 -t 4500
 ```
 
+On KDE Plasma the CLI applies the profile and exits; it remains active until you run `--reset` or apply another profile. The GUI restores the original profile when its window is closed.
+
 Options:
 - `-c, --contrast <FLOAT>` — Contrast (default: 1.0)
 - `-b, --brightness <FLOAT>` — Brightness (default: 1.0)
 - `-g, --gamma <FLOAT>` — Gamma (default: 1.0)
 - `-s, --saturation <FLOAT>` — Saturation (default: 1.0)
 - `-t, --temperature <KELVIN>` — Color temperature, 1700–25000 (default: 6500, neutral). Lower is warmer, higher is cooler.
+- `--reset` — Restore the compositor's original gamma ramp / color profile and exit.
 
 ## License
 

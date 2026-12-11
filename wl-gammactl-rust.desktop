@@ -6,5 +6,5 @@ Exec=wl-gammactl-rust
 Icon=wl-gammactl-rust
 Terminal=false
 Categories=Utility;Settings;
-Keywords=gamma;brightness;contrast;saturation;wayland;hyprland;display;
+Keywords=gamma;brightness;contrast;saturation;color;temperature;wayland;hyprland;kde;plasma;display;
 StartupNotify=true
