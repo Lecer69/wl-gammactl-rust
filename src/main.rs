@@ -41,8 +41,8 @@ fn main() -> Result<()> {
 
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("wl-gammactl-rust")
-            .with_inner_size([420.0, 270.0])
+            .with_title(gui::TITLE)
+            .with_inner_size([460.0, 436.0])
             .with_resizable(false),
         ..Default::default()
     };
